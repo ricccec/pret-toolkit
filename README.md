@@ -1,6 +1,6 @@
 # pret-toolkit
 
-**A Python toolkit for building development tools for Pokémon Gen II disassemblies.**
+**A Python toolkit for building development tools for Pokémon Gen-2 disassemblies.**
 
 Streamline the development of tools for [pokecrystal](https://github.com/pret/pokecrystal) and its derivatives, without reinventing the foundations.
 
@@ -24,6 +24,12 @@ Works with the original [pokecrystal](https://github.com/pret/pokecrystal), an o
 
 - [polishedcrystal](https://github.com/Rangi42/polishedcrystal)
 - [pokeprism](https://github.com/ricccec/pokeprism)
+
+## AI disclosure
+
+pret-toolkit was developed with substantial assistance from AI coding agents, with humans leading the ideas, architecture, design decisions, testing, and debugging.
+
+We say this openly because AI assistance fundamentally shaped how the project was built. If you're not comfortable using AI-developed software, pret-toolkit might not be for you.
 
 ## Installation
 
@@ -50,7 +56,7 @@ See [docs/commands.md](docs/commands.md) for the full reference.
 
 ## Python library
 
-Want to create a map viewer, a custom linter or editor for game objects and NPCs? `pret-toolkit`'s Python library provides the foundations for reading and editing files in a pret-style Gen II repository, so you can focus on building your own tools instead of reinventing common functionality.
+Want to create a map viewer, a custom linter or editor for game objects and NPCs? `pret-toolkit`'s Python library provides the foundations for reading and editing files in a pret-style Gen-2 repository, so you can focus on building your own tools instead of reinventing common functionality.
 
 Its main modules are:
 

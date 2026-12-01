@@ -21,7 +21,7 @@ def print_report(results: list[Result], suite: Suite, verbose: bool,
              for s in (OK, RED, FAIL, FIXED)}
     print(f"\n{len(tally[OK])}/{len(results)} ok in {wall:.1f}s"
           f" — {len(tally[RED])} known red")
-    _print_skipped_checks(results)
+    _print_skipped_cases(results)
     if skipped_slow:
         print(f"  not run (--fast): {', '.join(skipped_slow)}")
     for name in tally[RED]:
@@ -37,12 +37,12 @@ def print_report(results: list[Result], suite: Suite, verbose: bool,
         print(f"  FAIL: {name}")
 
 
-def _print_skipped_checks(results: list[Result]) -> None:
-    partial = [r for r in results if r.checks_skipped]
+def _print_skipped_cases(results: list[Result]) -> None:
+    partial = [r for r in results if r.cases_skipped]
     if not partial:
         return
-    total = sum(r.checks_skipped for r in partial)
-    print(f"  {total} checks skipped inside {len(partial)} file(s) — a pass "
-          f"here means the checks that ran passed, not that they all ran:")
-    for r in sorted(partial, key=lambda r: -r.checks_skipped):
-        print(f"    {r.name}: {r.checks_skipped}")
+    total = sum(r.cases_skipped for r in partial)
+    print(f"  {total} test cases skipped inside {len(partial)} test file(s) — a "
+          f"pass here means the cases that ran passed, not that they all ran:")
+    for r in sorted(partial, key=lambda r: -r.cases_skipped):
+        print(f"    {r.name}: {r.cases_skipped}")

@@ -17,11 +17,11 @@ from dataclasses import dataclass
 
 OK, RED, FAIL, FIXED = "ok", "red", "FAIL", "FIXED"
 
-#: A line a test prints when it declines to run a check.
+#: A line a test prints when it declines to run a test case.
 _SKIP_LINE = re.compile(r"\bskip(?:ped|ping)?\b", re.I)
 
-#: A line reporting one check's verdict, in either spelling the suites use.
-#: Excluded from the skip count because a check *about* skipping is a check
+#: A line reporting one test case's verdict, in either spelling the suites use.
+#: Excluded from the skip count because a case *about* skipping is a case
 #: that ran: a test asserting an absent tree skips says the word in its own
 #: passing output, and that is not a skip of its own.
 _VERDICT_LINE = re.compile(r"^\s*(\[\s*(?:OK|FAIL)\s*\]|ok\s|FAIL\s)")
@@ -40,8 +40,8 @@ class Result:
         return self.status in (FAIL, FIXED)
 
     @property
-    def checks_skipped(self) -> int:
-        """How many checks this file said it was not running."""
+    def cases_skipped(self) -> int:
+        """How many test cases this file said it was not running."""
         return sum(1 for line in self.output.splitlines()
                    if _SKIP_LINE.search(line) and not _VERDICT_LINE.match(line))
 

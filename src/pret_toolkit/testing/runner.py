@@ -139,7 +139,7 @@ def _run_all_checks(checkers: list[Checker], suite: Suite, timeout: int) -> list
 def _run_checks_only(checkers: list[Checker], suite: Suite,
                      args: argparse.Namespace) -> int:
     if not checkers:
-        print(f"No check to run: {suite.repo} lists none that match.")
+        print(f"No static check to run: {suite.repo} lists none that match.")
         return 2
     started = time.monotonic()
     results: list[Result] = _run_all_checks(checkers, suite, args.timeout)
@@ -164,7 +164,7 @@ def _rerun_flaky_alone(results: list[Result], suite: Suite, env: dict[str, str],
 
 
 def _count_skips(results: list[Result]) -> int:
-    return sum(r.checks_skipped for r in results)
+    return sum(r.cases_skipped for r in results)
 
 
 def _parse_arguments(argv: list[str] | None) -> argparse.Namespace:
@@ -173,7 +173,7 @@ def _parse_arguments(argv: list[str] | None) -> argparse.Namespace:
         description="Run a repo's static checks, then its tests against the game "
                     "trees it pins, and know which failures are already known.")
     parser.add_argument("-k", dest="pattern", metavar="TEXT",
-                        help="only checks and tests whose name contains TEXT")
+                        help="only static checks and tests whose name contains TEXT")
     parser.add_argument("--fast", action="store_true", help="skip the repo's slow tests")
     parser.add_argument("-j", dest="jobs", type=int, default=os.cpu_count(),
                         help="tests to run at once (default: one per core)")
@@ -186,7 +186,7 @@ def _parse_arguments(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--fetch", action="store_true",
                         help="fetch the pinned trees, print where they are, run nothing")
     parser.add_argument("--strict", action="store_true",
-                        help="fail the run if any check was skipped")
+                        help="fail the run if any test case was skipped")
     parser.add_argument("--checks", action="store_true",
                         help="run only the static checks: no tests, no game trees")
     parser.add_argument("--repo", type=Path, default=None,
@@ -227,10 +227,10 @@ def main(argv: list[str] | None = None) -> int:
 
     test_files = select_test_files(suite, args.pattern, args.fast)
     if not test_files and not checkers:
-        print(f"No test or check matches {args.pattern!r}.")
+        print(f"No test or static check matches {args.pattern!r}.")
         return 2
     print(f"cleared {_clear_bytecode_caches(suite.repo)} __pycache__ directories")
-    print(f"running {len(checkers)} checks, then {len(test_files)} tests, "
+    print(f"running {len(checkers)} static checks, then {len(test_files)} tests, "
           f"{args.jobs} at a time\n")
 
     started = time.monotonic()

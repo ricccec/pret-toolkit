@@ -79,11 +79,37 @@ Both can serve as reference implementations when building your own tools.
 
 ## Testing
 
-Each test is a plain Python script rather than a pytest test: it prints `ok` or `FAIL` lines and exits with a non-zero status on failure. `pret-test` ships with the `pret-toolkit` package and is available on your `$PATH` after installation. Run it from anywhere inside this repository, and it runs this repository's suite.
+`pret-toolkit` ships with its own test runner: `pret-test`. It's available on your `$PATH` after installation.
+
+Before running the tests, you'll need to manually install pyflakes and mypy, which are needed for the static checks (see below). From the root of this repository:
+
+```bash
+pip install -e '.[checks]'
+```
+
+Each test is a plain Python script rather than a pytest test: it prints `ok` or `FAIL` lines and exits with a non-zero status on failure. Run `pret-test` from anywhere inside this repository:
 
 ```bash
 pret-test               # the whole suite, against pinned upstream versions
 pret-test --fetch       # fetch the pinned upstreams and print where they are
+pret-test --checks      # only the static checks, without running any test
+```
+
+### Static checks
+
+Static checks read the code without running it, so they can catch mistakes like typos earlier:
+
+- **pyflakes** finds undefined names and unused imports.
+- **mypy** finds values of the wrong type, such as text passed where a number is expected.
+
+To use them in another repository that runs `pret-test`, install both tools there and choose the checks in the repo's `pyproject.toml`. mypy also needs to know which files to read:
+
+```toml
+[tool.pret-test]
+checks = ["pyflakes", "mypy"]
+
+[tool.mypy]
+files = ["src"]
 ```
 
 ### Pinned upstreams

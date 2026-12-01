@@ -13,6 +13,9 @@ authors = [{name = "ricccec", email = "65662894+ricccec@users.noreply.github.com
 requires-python = ">=3.11"
 dependencies = []
 
+[project.optional-dependencies]
+checks = ["pyflakes", "mypy"]
+
 [project.scripts]
 pret-sym   = "pret_toolkit.sym_lookup:main"
 pret-usage = "pret_toolkit.usage:main"
@@ -26,6 +29,7 @@ Issues = "https://github.com/ricccec/pret-toolkit/issues"
 where = ["src"]
 
 [tool.pret-test]
+checks = ["pyflakes", "mypy"]
 
 [tool.pret-test.upstreams.pokecrystal]
 url = "https://github.com/pret/pokecrystal"
@@ -34,3 +38,6 @@ commit = "31880ea20ea44f79ebd459b1e735ae1f15db1671"
 [tool.pret-test.upstreams.polishedcrystal]
 url = "https://github.com/Rangi42/polishedcrystal"
 commit = "a79dd2a36d00449b4961a119a1098e3aa318364f"
+
+[tool.mypy]
+files = ["src"]

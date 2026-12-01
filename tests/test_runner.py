@@ -19,6 +19,7 @@ own suite table, so fixing a real known red can never turn this file red.
 from __future__ import annotations
 
 import contextlib
+import importlib.util
 import io
 import os
 import subprocess
@@ -27,7 +28,7 @@ import tempfile
 from pathlib import Path
 
 from pret_toolkit.shared import paths
-from pret_toolkit.testing import runner, suite as suite_module
+from pret_toolkit.testing import checks as checks_module, runner, suite as suite_module
 from pret_toolkit.testing.results import FAIL, FIXED, OK, RED, Result, classify_exit_code
 
 _failures = 0
@@ -192,6 +193,53 @@ def test_selection_and_lists(tmp: Path) -> None:
           code == 2 and "not valid JSON" in report)
 
 
+def test_static_checks(tmp: Path) -> None:
+    """A misspelt name on a line no test reaches is what the checks are for, so
+    that is what is seeded: the test beside it passes."""
+    print("\nstatic checks")
+    missing = [checker for checker in checks_module.CHECKERS
+               if importlib.util.find_spec(checker) is None]
+    check("every checker is installed", not missing,
+          f"install with: {sys.executable} -m pip install {' '.join(missing)}"
+          if missing else "")
+    if missing:
+        return
+    repo = make_repo(tmp / "checks", '[tool.pret-test]\nchecks = ["pyflakes", "mypy"]\n\n'
+                     '[tool.mypy]\nfiles = ["src"]\n', {"test_alpha": PASSES})
+    module = repo / "src" / "seeded.py"
+    module.parent.mkdir()
+    module.write_text("def unreached() -> int:\n    return _missing\n")
+    code, report = run_main(["--repo", str(repo)])
+    check("an undefined name nothing runs fails a full run, though its tests pass",
+          code == 1 and "undefined name '_missing'" in report
+          and "ok] test_alpha" in report)
+    check("mypy finds it too", 'Name "_missing" is not defined' in report)
+
+    module.write_text("def unreached() -> int:\n    return 'text'\n")
+    code, report = run_main(["--repo", str(repo), "--checks"])
+    check("a wrong shape is mypy's alone to find",
+          code == 1 and "Incompatible return value type" in report
+          and "FAIL: pyflakes" not in report)
+    check("--checks runs no test and reads no game tree",
+          "test_alpha" not in report and "game trees" not in report)
+    check("and leaves no cache in the repo", not (repo / ".mypy_cache").exists())
+
+    module.write_text("def unreached() -> int:\n    return 1\n")
+    code, report = run_main(["--repo", str(repo), "--checks"])
+    check("clean code passes", code == 0, report[-200:])
+
+    bare = tmp / "bare-python"
+    bare.write_text("#!/bin/sh\necho \"No module named $2\" >&2\nexit 1\n")
+    bare.chmod(0o755)
+    absent = checks_module.run_check("pyflakes", repo, bare, 10)
+    check("a tool that is not installed fails, and says how to install it",
+          absent.status == FAIL and "pip install pyflakes" in absent.output)
+
+    (repo / "pyproject.toml").write_text('[tool.pret-test]\nchecks = ["pyflake"]\n')
+    code, report = run_main(["--repo", str(repo)])
+    check("a check nobody knows refuses to run", code == 2 and "pyflake'" in report)
+
+
 def test_pinned_trees(tmp: Path) -> None:
     """The pin is what a test sees — not the checkout's later commit, not its
     uncommitted edit, not a tree the repo does not pin — and `--worktree` is the
@@ -261,6 +309,7 @@ if __name__ == "__main__":
         test_local_red_is_about_your_checkouts(tmp)
         test_flaky_retry(tmp)
         test_selection_and_lists(tmp)
+        test_static_checks(tmp)
         test_pinned_trees(tmp)
     print(f"\n{'FAILURES: ' + str(_failures) if _failures else 'all ok'}")
     sys.exit(1 if _failures else 0)

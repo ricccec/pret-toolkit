@@ -7,6 +7,7 @@ failures are already known.
     pret-test --worktree      # read your own checkouts instead of the pins
     pret-test --fetch         # fetch the pinned trees, print where, run nothing
     pret-test --strict        # a skip fails the run too
+    pret-test --checks        # only the static checks: no tests, no game trees
 
 The tests are plain scripts, not pytest: each prints `ok`/`FAIL` lines and exits
 non-zero. This is a loop plus the facts a person otherwise has to remember, each
@@ -42,6 +43,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from ..shared import paths
+from .checks import Checker, run_check, select_checkers
 from .report import format_result_line, print_report
 from .results import FAIL, OK, Result, classify_exit_code
 from .suite import (LOCAL_RED_NAME, Suite, SuiteError, find_names_not_in_repo,
@@ -116,12 +118,33 @@ def run_all_tests(test_files: list[Path], suite: Suite, env: dict[str, str],
                   jobs: int, timeout: int) -> list[Result]:
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         futures = [pool.submit(run_one_test, p, suite, env, timeout) for p in test_files]
-        results = []
+        results: list[Result] = []
         for future in futures:
-            result = future.result()
+            result: Result = future.result()
             print(format_result_line(result))
             results.append(result)
     return results
+
+
+def run_all_checks(checkers: list[Checker], suite: Suite, timeout: int) -> list[Result]:
+    results: list[Result] = []
+    for checker in checkers:
+        interpreter: Path = find_interpreter(suite.repo)
+        result: Result = run_check(checker, suite.repo, interpreter, timeout)
+        print(format_result_line(result))
+        results.append(result)
+    return results
+
+
+def run_checks_only(checkers: list[Checker], suite: Suite,
+                    args: argparse.Namespace) -> int:
+    if not checkers:
+        print(f"No check to run: {suite.repo} lists none that match.")
+        return 2
+    started = time.monotonic()
+    results: list[Result] = run_all_checks(checkers, suite, args.timeout)
+    print_report(results, suite, args.verbose, [], time.monotonic() - started)
+    return 1 if any(r.is_unexpected for r in results) else 0
 
 
 def rerun_flaky_alone(results: list[Result], suite: Suite, env: dict[str, str],
@@ -145,9 +168,12 @@ def count_skips(results: list[Result]) -> int:
 
 
 def parse_arguments(argv: list[str] | None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(prog="pret-test", description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(
+        prog="pret-test",
+        description="Run a repo's static checks, then its tests against the game "
+                    "trees it pins, and know which failures are already known.")
     parser.add_argument("-k", dest="pattern", metavar="TEXT",
-                        help="only tests whose filename contains TEXT")
+                        help="only checks and tests whose name contains TEXT")
     parser.add_argument("--fast", action="store_true", help="skip the repo's slow tests")
     parser.add_argument("-j", dest="jobs", type=int, default=os.cpu_count(),
                         help="tests to run at once (default: one per core)")
@@ -161,6 +187,8 @@ def parse_arguments(argv: list[str] | None) -> argparse.Namespace:
                         help="fetch the pinned trees, print where they are, run nothing")
     parser.add_argument("--strict", action="store_true",
                         help="fail the run if any check was skipped")
+    parser.add_argument("--checks", action="store_true",
+                        help="run only the static checks: no tests, no game trees")
     parser.add_argument("--repo", type=Path, default=None,
                         help="the repo whose suite to run (default: the one you are in)")
     return parser.parse_args(argv)
@@ -181,6 +209,10 @@ def main(argv: list[str] | None = None) -> int:
               f"so it can never be wrong out loud.")
         return 2
 
+    checkers: list[Checker] = select_checkers(suite.checks, args.pattern)
+    if args.checks:
+        return run_checks_only(checkers, suite, args)
+
     if args.worktree:
         env, tree_lines = dict(os.environ), ["  your own checkouts, as they are (--worktree)"]
     else:
@@ -194,14 +226,16 @@ def main(argv: list[str] | None = None) -> int:
         return 1 if any("NOT FETCHED" in line for line in tree_lines) else 0
 
     test_files = select_test_files(suite, args.pattern, args.fast)
-    if not test_files:
-        print(f"No test matches {args.pattern!r}.")
+    if not test_files and not checkers:
+        print(f"No test or check matches {args.pattern!r}.")
         return 2
     print(f"cleared {clear_bytecode_caches(suite.repo)} __pycache__ directories")
-    print(f"running {len(test_files)} tests, {args.jobs} at a time\n")
+    print(f"running {len(checkers)} checks, then {len(test_files)} tests, "
+          f"{args.jobs} at a time\n")
 
     started = time.monotonic()
-    results = run_all_tests(test_files, suite, env, args.jobs, args.timeout)
+    results = run_all_checks(checkers, suite, args.timeout)
+    results += run_all_tests(test_files, suite, env, args.jobs, args.timeout)
     rerun_flaky_alone(results, suite, env, args.timeout)
     skipped_slow = sorted(suite.slow) if args.fast else []
     print_report(results, suite, args.verbose, skipped_slow, time.monotonic() - started)

@@ -21,7 +21,7 @@ def print_report(results: list[Result], suite: Suite, verbose: bool,
              for s in (OK, RED, FAIL, FIXED)}
     print(f"\n{len(tally[OK])}/{len(results)} ok in {wall:.1f}s"
           f" — {len(tally[RED])} known red")
-    print_skipped_checks(results)
+    _print_skipped_checks(results)
     if skipped_slow:
         print(f"  not run (--fast): {', '.join(skipped_slow)}")
     for name in tally[RED]:
@@ -37,7 +37,7 @@ def print_report(results: list[Result], suite: Suite, verbose: bool,
         print(f"  FAIL: {name}")
 
 
-def print_skipped_checks(results: list[Result]) -> None:
+def _print_skipped_checks(results: list[Result]) -> None:
     partial = [r for r in results if r.checks_skipped]
     if not partial:
         return

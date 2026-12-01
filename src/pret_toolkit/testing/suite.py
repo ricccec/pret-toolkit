@@ -69,65 +69,65 @@ def find_suite_repo(start: Path) -> Path:
     """The nearest directory at or above `start` whose `pyproject.toml` has the table."""
     for candidate in [start.resolve(), *start.resolve().parents]:
         pyproject = candidate / "pyproject.toml"
-        if pyproject.exists() and TABLE in read_tool_tables(pyproject):
+        if pyproject.exists() and TABLE in _read_tool_tables(pyproject):
             return candidate
     raise SuiteError(f"no pyproject.toml with a [tool.{TABLE}] table at or above {start}")
 
 
-def read_tool_tables(pyproject: Path) -> dict[str, Any]:
+def _read_tool_tables(pyproject: Path) -> dict[str, Any]:
     return tomllib.loads(pyproject.read_text()).get("tool", {})
 
 
 def load_suite(repo: Path) -> Suite:
-    table: dict[str, Any] = read_tool_tables(repo / "pyproject.toml").get(TABLE, {})
-    known_red: dict[str, str] = read_reasons(table.get("known-red", {}), "known-red")
-    local_red: dict[str, str] = read_local_red(repo / LOCAL_RED_NAME)
-    upstreams: tuple[Pin, ...] = read_pins(table.get("upstreams", {}))
+    table: dict[str, Any] = _read_tool_tables(repo / "pyproject.toml").get(TABLE, {})
+    known_red: dict[str, str] = _read_reasons(table.get("known-red", {}), "known-red")
+    local_red: dict[str, str] = _read_local_red(repo / LOCAL_RED_NAME)
+    upstreams: tuple[Pin, ...] = _read_pins(table.get("upstreams", {}))
     return Suite(repo=repo, known_red=known_red, local_red=local_red,
-                 flaky_in_batch=read_names(table.get("flaky-in-batch", []), "flaky-in-batch"),
-                 slow=read_names(table.get("slow", []), "slow"),
-                 checks=read_checks(table.get("checks", [])),
+                 flaky_in_batch=_read_names(table.get("flaky-in-batch", []), "flaky-in-batch"),
+                 slow=_read_names(table.get("slow", []), "slow"),
+                 checks=_read_checks(table.get("checks", [])),
                  upstreams=upstreams)
 
 
-def read_table(value: object, problem: str) -> dict[str, object]:
+def _read_table(value: object, problem: str) -> dict[str, object]:
     """`value` as a table. TOML and JSON both allow only strings as keys."""
     if not isinstance(value, dict):
         raise SuiteError(problem)
     return cast("dict[str, object]", value)
 
 
-def read_list(value: object, problem: str) -> list[object]:
+def _read_list(value: object, problem: str) -> list[object]:
     if not isinstance(value, list):
         raise SuiteError(problem)
     return cast("list[object]", value)
 
 
-def read_reasons(value: object, where: str) -> dict[str, str]:
+def _read_reasons(value: object, where: str) -> dict[str, str]:
     problem = f"{where} must map a test name to the reason it fails"
-    reasons: dict[str, object] = read_table(value, problem)
+    reasons: dict[str, object] = _read_table(value, problem)
     if not all(isinstance(reason, str) for reason in reasons.values()):
         raise SuiteError(problem)
     return cast("dict[str, str]", reasons)
 
 
-def read_names(value: object, where: str) -> frozenset[str]:
+def _read_names(value: object, where: str) -> frozenset[str]:
     problem = f"{where} must be a list of test names"
-    names: list[object] = read_list(value, problem)
+    names: list[object] = _read_list(value, problem)
     if not all(isinstance(name, str) for name in names):
         raise SuiteError(problem)
     return frozenset(cast("list[str]", names))
 
 
-def read_checks(value: object) -> tuple[Checker, ...]:
+def _read_checks(value: object) -> tuple[Checker, ...]:
     problem = f"checks must be a list drawn from {', '.join(CHECKERS)}, not {value!r}"
-    checkers: list[object] = read_list(value, problem)
+    checkers: list[object] = _read_list(value, problem)
     if not all(checker in CHECKERS for checker in checkers):
         raise SuiteError(problem)
     return tuple(cast("list[Checker]", checkers))
 
 
-def read_local_red(path: Path) -> dict[str, str]:
+def _read_local_red(path: Path) -> dict[str, str]:
     """Reds recorded for this working copy, or none if the file is absent."""
     if not path.exists():
         return {}
@@ -135,16 +135,16 @@ def read_local_red(path: Path) -> dict[str, str]:
         rows: object = json.loads(path.read_text())
     except json.JSONDecodeError as bad:
         raise SuiteError(f"{path} is not valid JSON: {bad}") from bad
-    return read_reasons(rows, f"{path.name}, as an object of test name -> reason,")
+    return _read_reasons(rows, f"{path.name}, as an object of test name -> reason,")
 
 
-def read_pins(value: object) -> tuple[Pin, ...]:
-    rows: dict[str, object] = read_table(
+def _read_pins(value: object) -> tuple[Pin, ...]:
+    rows: dict[str, object] = _read_table(
         value, "upstreams must be a table of folder -> {url, commit}")
     pins: list[Pin] = []
     for folder in sorted(rows):
         problem = f"upstreams.{folder} must hold exactly url and commit"
-        row: dict[str, object] = read_table(rows[folder], problem)
+        row: dict[str, object] = _read_table(rows[folder], problem)
         if set(row) != {"url", "commit"}:
             raise SuiteError(problem)
         commit = str(row["commit"])

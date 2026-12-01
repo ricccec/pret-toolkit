@@ -48,7 +48,7 @@ class Pin:
         return f"{self.folder}@{self.commit[:9]}"
 
 
-def find_cache_root() -> Path:
+def _find_cache_root() -> Path:
     if os.environ.get(CACHE_VAR):
         return Path(os.environ[CACHE_VAR]).expanduser()
     xdg = os.environ.get("XDG_CACHE_HOME")
@@ -56,15 +56,15 @@ def find_cache_root() -> Path:
     return base / "pret-toolkit"
 
 
-def find_snapshot_path(pin: Pin) -> Path:
-    return find_cache_root() / "upstreams" / f"{pin.folder}@{pin.commit}"
+def _find_snapshot_path(pin: Pin) -> Path:
+    return _find_cache_root() / "upstreams" / f"{pin.folder}@{pin.commit}"
 
 
-def find_view_path(pins: tuple[Pin, ...]) -> Path:
+def _find_view_path(pins: tuple[Pin, ...]) -> Path:
     """Where the view of exactly these pins lives — the same pins, the same view."""
     key: str = "\n".join(sorted(f"{p.folder}@{p.commit}" for p in pins))
     digest: str = hashlib.sha256(key.encode()).hexdigest()[:12]
-    return find_cache_root() / "views" / digest
+    return _find_cache_root() / "views" / digest
 
 
 def ensure_snapshot(pin: Pin, local: Path | None) -> Path:
@@ -74,13 +74,13 @@ def ensure_snapshot(pin: Pin, local: Path | None) -> Path:
     leaves nothing a later run would mistake for a finished copy, and two runs
     racing to fetch the same pin both end up reading the one that landed first.
     """
-    target: Path = find_snapshot_path(pin)
+    target: Path = _find_snapshot_path(pin)
     if target.exists():
         return target
     target.parent.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=f".{pin.folder}-", dir=target.parent))
     try:
-        fetch_commit_into(staging, pin, local)
+        _fetch_commit_into(staging, pin, local)
         try:
             staging.rename(target)
         except OSError:
@@ -91,10 +91,10 @@ def ensure_snapshot(pin: Pin, local: Path | None) -> Path:
     return target
 
 
-def fetch_commit_into(folder: Path, pin: Pin, local: Path | None) -> None:
+def _fetch_commit_into(folder: Path, pin: Pin, local: Path | None) -> None:
     """Check out `pin.commit` alone into an empty `folder`, from the first source
     that has it: the local checkout, then the URL."""
-    run_git(folder, "init", "-q")
+    _run_git(folder, "init", "-q")
     sources: list[str] = [str(local)] if local and (local / ".git").exists() else []
     sources.append(pin.url)
     errors: list[str] = []
@@ -107,10 +107,10 @@ def fetch_commit_into(folder: Path, pin: Pin, local: Path | None) -> None:
         errors.append(f"{source}: {fetched.stderr.strip() or 'fetch failed'}")
     else:
         raise FetchFailed(f"cannot fetch {pin.label} — " + "; ".join(errors))
-    run_git(folder, "-c", "advice.detachedHead=false", "checkout", "-q", "FETCH_HEAD")
+    _run_git(folder, "-c", "advice.detachedHead=false", "checkout", "-q", "FETCH_HEAD")
 
 
-def run_git(folder: Path, *args: str) -> None:
+def _run_git(folder: Path, *args: str) -> None:
     done = subprocess.run(["git", "-C", str(folder), *args],
                           capture_output=True, text=True)
     if done.returncode:
@@ -124,13 +124,13 @@ def ensure_view(pins: tuple[Pin, ...]) -> Path:
     be, so a test looking for that tree finds nothing and says so — the view
     never falls back to a live checkout.
     """
-    view: Path = find_view_path(pins)
+    view: Path = _find_view_path(pins)
     if view.exists():
         return view
     view.parent.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=".view-", dir=view.parent))
     for pin in pins:
-        (staging / pin.folder).symlink_to(find_snapshot_path(pin))
+        (staging / pin.folder).symlink_to(_find_snapshot_path(pin))
     try:
         staging.rename(view)
     except OSError:

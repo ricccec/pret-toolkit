@@ -33,9 +33,20 @@ from pathlib import Path
 #: breaks without being the thing that makes it slow.
 _PROBLEM = re.compile(r": (error|fatal|warning):|^make(\[\d+\])?: \*\*\*")
 
+#: make before 4.3 has no grouped targets: it reads the `&` of `a b &: c` as a
+#: target of its own, so each grouped rule after the first warns that it
+#: redefines `&`. make 3.81 on macOS printed 532 of these lines just for the
+#: picture rule. The warning says either `recipe` or `commands`. The same
+#: warning about any other target is a real problem.
+_GROUPED_TARGET_NOISE = re.compile(
+    r": warning: (overriding|ignoring old) (commands|recipe) for target [`']&'$")
+
 
 def is_build_problem(line: str) -> bool:
     """Whether this line of build output is one a quiet build still shows."""
+    # Skip grouped warnings noise
+    if _GROUPED_TARGET_NOISE.search(line):
+        return False
     return _PROBLEM.search(line) is not None
 
 

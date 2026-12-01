@@ -54,7 +54,7 @@ class Bank:
     capacity: int
     used: int
     free: int
-    sections: list[Section] = field(default_factory=list)
+    sections: list[Section] = field(default_factory=list[Section])
 
     @property
     def utilization(self) -> float:
@@ -83,7 +83,7 @@ class MapFile:
                     cur_sections = []
                     continue
 
-                if cur_region is None:
+                if cur_region is None or cur_number is None:
                     continue
 
                 m = _RE_SECTION.match(line)
@@ -160,7 +160,7 @@ class MapFile:
         )
 
     def all_sections(self) -> list[Section]:
-        result = []
+        result: list[Section] = []
         for bank in self.banks.values():
             result.extend(bank.sections)
         return result

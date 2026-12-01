@@ -16,7 +16,7 @@ from ..shared import paths
 from ..shared.mapfile import MapFile
 
 
-def _load(args: argparse.Namespace) -> tuple[MapFile, Path]:
+def load_map(args: argparse.Namespace) -> tuple[MapFile, Path]:
     try:
         if getattr(args, "map", None):
             p = Path(args.map)

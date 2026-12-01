@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import argparse
 import sys
+from collections.abc import Callable
 
+from ..shared.mapfile import MapFile
 from .diffreport import cmd_diff
-from .maploader import _load
+from .maploader import load_map
 from .reports import (
     DEFAULT_MAX_BANK_USAGE, cmd_bank, cmd_banks, cmd_check, cmd_free,
     cmd_largest, cmd_section, cmd_summary,
@@ -62,11 +64,10 @@ def _build_parser() -> argparse.ArgumentParser:
     return p
 
 
-#: Every subcommand that reads one .map, by the name argparse parses. `diff`
-#: is absent on purpose: it takes two .map files and loads them itself, so it
-#: runs before the single-file load below.
-_COMMANDS = {
-    "summary": cmd_summary,
+#: Every subcommand that reads one .map, by the name argparse parses. Two are
+#: absent on purpose: `diff` takes two .map files and loads them itself, so it
+#: runs before the single-file load below, and `summary` also takes the path.
+_COMMANDS: dict[str, Callable[[MapFile, argparse.Namespace], int]] = {
     "banks": cmd_banks,
     "bank": cmd_bank,
     "largest": cmd_largest,
@@ -83,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "diff":
         return cmd_diff(args)
 
-    mp, map_path = _load(args)
+    mp, map_path = load_map(args)
 
     if args.cmd is None or args.cmd == "summary":
         return cmd_summary(mp, map_path, args)

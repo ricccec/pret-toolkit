@@ -51,6 +51,7 @@ a rule, and the form leaves the box editable.
 from __future__ import annotations
 
 import re
+from collections.abc import Set as AbstractSet
 
 INDENT = "\t"
 
@@ -141,7 +142,7 @@ def object_const(existing: list[str], label: str, what: str) -> str:
     # the unnumbered name is free and picking it puts a fourth ball at the head
     # of a series it belongs at the end of. The unnumbered name means "the only
     # one" — it is available only when there is no series at all.
-    used = {1} if base in taken else set()
+    used: set[int] = {1} if base in taken else set()
     used |= {int(n.removeprefix(base)) for n in taken
              if n.startswith(base) and n.removeprefix(base).isdigit()}
     if not used:
@@ -150,7 +151,7 @@ def object_const(existing: list[str], label: str, what: str) -> str:
                 if n not in used)
 
 
-def flag_name(map_const: str, item: str, taken: set[str] = frozenset()) -> str:
+def flag_name(map_const: str, item: str, taken: AbstractSet[str] = frozenset()) -> str:
     """`EVENT_ROUTE_29_POTION`, or `…_POTION_2` if that is spoken for.
 
     A default the form may overwrite — 17 of the 178 real ones are named for a

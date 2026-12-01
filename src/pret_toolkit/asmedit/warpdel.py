@@ -163,12 +163,12 @@ class WarpDelError(RuntimeError):
 @dataclass
 class Deletion:
     summary: str
-    edits: list[Edit] = field(default_factory=list)
+    edits: list[Edit] = field(default_factory=list[Edit])
     #: How many warps elsewhere counted past the hole and were pulled back one.
     renumbered: int = 0
     #: Doors that led to the deleted warp and now lead nowhere, by name.
-    nowhere: list[str] = field(default_factory=list)
-    warnings: list[str] = field(default_factory=list)
+    nowhere: list[str] = field(default_factory=list[str])
+    warnings: list[str] = field(default_factory=list[str])
 
     @property
     def changes(self) -> list[Edit]:
@@ -209,12 +209,13 @@ def delete_warp(root: Path, map_const: str, index: int, grammar: WarpGrammar,
         edits.append(Edit(rel, text != was, _detail(rel, own_rel, k, fixed, len(dead)),
                           text, base=was))
 
-    warnings = []
+    warnings: list[str] = []
     if moved:
         warnings.append(
             f"{moved} warp{'s' if moved != 1 else ''} elsewhere counted past #{k} "
             f"and {'have' if moved != 1 else 'has'} been renumbered.")
     for door in nowhere:
+        assert grammar.dead_door is not None
         warnings.append(
             f"{door} led to this warp and is now a `{grammar.dead_door.shown}` — a "
             f"door to nowhere. Walking into it lands on whatever the backup warp "
@@ -231,7 +232,7 @@ def delete_warp(root: Path, map_const: str, index: int, grammar: WarpGrammar,
 
 
 def _detail(rel: str, own: str, k: int, fixed: int, dead: int) -> str:
-    bits = []
+    bits: list[str] = []
     if rel == own:
         bits.append(f"removed warp #{k}")
     if fixed:
@@ -280,17 +281,18 @@ def _refs(sources: dict[str, str], const: str,
     return refs
 
 
-_PATTERNS: dict[str, re.Pattern] = {}
+_PATTERNS: dict[str, re.Pattern[str]] = {}
 
 
-def _pattern(macro: str) -> re.Pattern:
+def _pattern(macro: str) -> re.Pattern[str]:
     if macro not in _PATTERNS:
         _PATTERNS[macro] = re.compile(
             rf"^(?P<head>\s*{re.escape(macro)}\s+)(?P<args>.*\S)(?P<tail>\s*)$")
     return _PATTERNS[macro]
 
 
-def _match(line: str, const: str, grammar: WarpGrammar):
+def _match(line: str, const: str, grammar: WarpGrammar,
+           ) -> tuple[WarpMacro, re.Match[str], list[str]] | None:
     """The warp macro on this line, if it names `const`'s warps.
 
     Returns (WarpMacro, match, args). These macros take no strings, so the first
@@ -385,6 +387,7 @@ def _renumber(text: str, const: str, k: int,
         elif macro.door:
             # `n == k` on a door, in a dialect that can spell one — a grammar
             # without a `dead_door` refused this whole deletion above.
+            assert grammar.dead_door is not None
             lines[i] = _to_nowhere(m, line, args, grammar.dead_door, macro.name)
             dead.append(i + 1)
         # `n == k` on a non-door cannot happen: `_refuse` raised on it.
@@ -392,7 +395,8 @@ def _renumber(text: str, const: str, k: int,
     return "\n".join(lines), fixed, dead
 
 
-def _swap(m: re.Match, line: str, args: list[str], at: int, value: str) -> str:
+def _swap(m: re.Match[str], line: str, args: list[str], at: int,
+          value: str) -> str:
     """Rewrite one argument and not one other character of the line.
 
     Two thirds of prism's warps write their coordinates in rgbasm hex, and an
@@ -406,7 +410,7 @@ def _swap(m: re.Match, line: str, args: list[str], at: int, value: str) -> str:
     return f"{m.group('head')}{','.join(out)}{m.group('tail')}{_comment(line)}"
 
 
-def _to_nowhere(m: re.Match, line: str, args: list[str], dead: DeadDoor,
+def _to_nowhere(m: re.Match[str], line: str, args: list[str], dead: DeadDoor,
                 was: str) -> str:
     """A door whose destination has just been deleted, spelled the way this
     dialect spells one.

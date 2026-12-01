@@ -79,9 +79,12 @@ Both can serve as reference implementations when building your own tools.
 
 ## Testing
 
-`pret-toolkit` ships with its own test runner: `pret-test`. It's available on your `$PATH` after installation.
+`pret-toolkit` ships with its own test runner: `pret-test`. It's available on your `$PATH` after installation. It runs both tests and static checks on the repository you run it in:
 
-Before running the tests, you'll need to manually install pyflakes and mypy, which are needed for the static checks (see below). From the root of this repository:
+- **Tests** run the code and check that it does the right thing. They're the scripts in `tests/`.
+- **Static checks** read the code without running it, using pyflakes and mypy. They can find mistakes such as undefined names or wrong types, even in code no test runs.
+
+Before running `pret-test`, you'll need to install pyflakes and mypy, because a normal install leaves them out. From the root of this repository:
 
 ```bash
 pip install -e '.[checks]'
@@ -90,26 +93,9 @@ pip install -e '.[checks]'
 Each test is a plain Python script rather than a pytest test: it prints `ok` or `FAIL` lines and exits with a non-zero status on failure. Run `pret-test` from anywhere inside this repository:
 
 ```bash
-pret-test               # the whole suite, against pinned upstream versions
+pret-test               # the static checks, then the tests, against pinned upstream versions
 pret-test --fetch       # fetch the pinned upstreams and print where they are
-pret-test --checks      # only the static checks, without running any test
-```
-
-### Static checks
-
-Static checks read the code without running it, so they can catch mistakes like typos earlier:
-
-- **pyflakes** finds undefined names and unused imports.
-- **mypy** finds values of the wrong type, such as text passed where a number is expected.
-
-To use them in another repository that runs `pret-test`, install both tools there and choose the checks in the repo's `pyproject.toml`. mypy also needs to know which files to read:
-
-```toml
-[tool.pret-test]
-checks = ["pyflakes", "mypy"]
-
-[tool.mypy]
-files = ["src"]
+pret-test --checks      # only the static checks
 ```
 
 ### Pinned upstreams
@@ -127,7 +113,7 @@ To test against newer upstream versions, update the corresponding commits in `py
 
 The test runner checks out clean copies into `~/.cache/pret-toolkit/`, using your existing checkout if it contains the required commit, or fetching it from the upstream URL otherwise. These copies are independent of your working trees.
 
-Cached copies contain no build output, so checks that need a built ROM are skipped until you run `make` in the corresponding copy. Skipped checks are reported by test file rather than counted as passed; `--strict` makes any skipped check fail the run.
+Cached copies contain no build output, so test cases that need a built ROM are skipped until you run `make` in the corresponding copy. Skipped test cases are reported by test file rather than counted as passed; `--strict` makes any skipped test case fail the run.
 
 ### Testing your own changes
 

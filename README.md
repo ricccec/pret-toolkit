@@ -4,6 +4,8 @@
 
 Streamline the development of tools for [pokecrystal](https://github.com/pret/pokecrystal) and its derivatives, without reinventing the foundations.
 
+This page is for building on pret-toolkit. To work on pret-toolkit's own source, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## What can you build with it?
 
 | If you're building… | pret-toolkit gives you |
@@ -12,11 +14,13 @@ Streamline the development of tools for [pokecrystal](https://github.com/pret/po
 | **A map or event editor** | Edits that keep several asm files consistent, such as adding a map or deleting a warp, each previewable as a diff |
 | **A linter or build check** | Parsed `.sym` and `.map` files, assembly enums, and per-bank usage |
 | **A playtest launcher** | Builds with `make`, SameBoy launching, and save files patched to boot on any map |
+| **The tests for any of the above** | `pret-test`, a runner that tests your tool against real disassemblies pinned to fixed commits |
 
-The repository also includes two command-line tools built on the library:
+The repository also includes three command-line tools:
 
 - **`pret-usage`** — ROM and RAM usage analysis.
 - **`pret-sym`** — Assembly label and address lookup.
+- **`pret-test`** — The test runner for your own tool's repository.
 
 ## Supported projects
 
@@ -52,7 +56,7 @@ pret-sym TryLoadSaveFile     # 05:4ea5 TryLoadSaveFile
 pret-sym --addr 05:4ea5      # which label belongs to this address
 ```
 
-See [docs/commands.md](docs/commands.md) for the full reference.
+See [docs/commands.md](docs/commands.md) for the full reference of `pret-usage` and `pret-sym`.
 
 ## Python library
 
@@ -77,55 +81,16 @@ Two larger projects already use the library:
 
 Both can serve as reference implementations when building your own tools.
 
-## Testing
+## Testing your tool
 
-`pret-toolkit` ships with its own test runner: `pret-test`. It's available on your `$PATH` after installation. It runs both tests and static checks on the repository you run it in:
-
-- **Tests** run the code and check that it does the right thing. They're the scripts in `tests/`.
-- **Static checks** read the code without running it, using pyflakes and mypy. They can find mistakes such as undefined names or wrong types, even in code no test runs.
-
-Before running `pret-test`, you'll need to install pyflakes and mypy, because a normal install leaves them out. From the root of this repository:
+`pret-test` runs your repository's tests and static checks against clean copies of real disassemblies, each pinned to a commit in your `pyproject.toml`. A test that reads a real pokecrystal catches what a fixture can't, and the pin keeps the answer from drifting when the upstream moves.
 
 ```bash
-pip install -e '.[checks]'
+pret-test               # the static checks, then the tests, against the pinned trees
+pret-test --worktree    # the same, against your own checkouts and edits
 ```
 
-Each test is a plain Python script rather than a pytest test: it prints `ok` or `FAIL` lines and exits with a non-zero status on failure. Run `pret-test` from anywhere inside this repository:
-
-```bash
-pret-test               # the static checks, then the tests, against pinned upstream versions
-pret-test --fetch       # fetch the pinned upstreams and print where they are
-pret-test --checks      # only the static checks
-```
-
-### Pinned upstreams
-
-Tests run against clean copies of real disassemblies, rather than relying exclusively on fixtures. This helps catch compatibility regressions against actual game repositories.
-
-The upstream commits are pinned in `pyproject.toml`, under `[tool.pret-test.upstreams]`:
-
-| Repository | Pinned commit |
-|---|---|
-| [pret/pokecrystal](https://github.com/pret/pokecrystal) | `31880ea` |
-| [Rangi42/polishedcrystal](https://github.com/Rangi42/polishedcrystal) | `a79dd2a` |
-
-To test against newer upstream versions, update the corresponding commits in `pyproject.toml`. Moving a pin is a deliberate change: a test that goes red afterwards needs checking against the new tree before the new commit is accepted.
-
-The test runner checks out clean copies into `~/.cache/pret-toolkit/`, using your existing checkout if it contains the required commit, or fetching it from the upstream URL otherwise. These copies are independent of your working trees.
-
-Cached copies contain no build output, so test cases that need a built ROM are skipped until you run `make` in the corresponding copy. Skipped test cases are reported by test file rather than counted as passed; `--strict` makes any skipped test case fail the run.
-
-### Testing your own changes
-
-You can also run the tests against your own checkouts:
-
-```bash
-pret-test --worktree    # the whole suite, against your own checkouts and edits
-```
-
-Your checkout is located through its corresponding environment variables (e.g. `$POKECRYSTAL_TREE`) or conventional locations such as `~/code/pokecrystal`.
-
-If a test fails because of an intentional change in your tree, you can record it in `.known-red.json`. This file is git-ignored, and its entries only apply to `--worktree` runs.
+See [docs/pret-test.md](docs/pret-test.md) to set up your repository and write tests for it.
 
 ## Disclaimer
 

@@ -33,6 +33,13 @@ from pathlib import Path
 #: breaks without being the thing that makes it slow.
 _PROBLEM = re.compile(r": (error|fatal|warning):|^make(\[\d+\])?: \*\*\*")
 
+#: rgbds prints its own diagnostics differently: the severity starts the line
+#: and the detail follows on lines indented by exactly four spaces. Measured on
+#: rgbasm 0.7.0 (`error: file(line):` then `    message`) and 1.0.4
+#: (`error: message` then `    at file(line)`). Four and no more, because
+#: make's own `        DEP     x.d` chatter is indented by eight.
+_RGBDS_DIAGNOSTIC = re.compile(r"^(error|warning|FATAL): |^ {4}\S")
+
 #: make before 4.3 has no grouped targets: it reads the `&` of `a b &: c` as a
 #: target of its own, so each grouped rule after the first warns that it
 #: redefines `&`. make 3.81 on macOS printed 532 of these lines just for the
@@ -47,7 +54,8 @@ def is_build_problem(line: str) -> bool:
     # Skip grouped warnings noise
     if _GROUPED_TARGET_NOISE.search(line):
         return False
-    return _PROBLEM.search(line) is not None
+    return (_PROBLEM.search(line) is not None
+            or _RGBDS_DIAGNOSTIC.match(line) is not None)
 
 
 def run_make(root: Path, target: str, log: Callable[[str], None], *,

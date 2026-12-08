@@ -43,7 +43,7 @@ class Emulator:
     """
 
     def __init__(self) -> None:
-        self._proc: subprocess.Popen | None = None
+        self._proc: launcher.SameBoyProcess | None = None
         self._lock = threading.RLock()
 
     @property
@@ -69,16 +69,16 @@ class Emulator:
             return True
 
     def launch(self, rom_path: Path, *, focus: bool = True) -> LaunchReport:
-        cmd, trackable = launcher.build_cmd(rom_path)
-        if cmd is None:
+        plan = launcher.plan_launch(rom_path)
+        if plan is None:
             return LaunchReport(launched=False, found=False, warnings=[
                 f"SameBoy not found. Launch {rom_path} manually, or set "
                 "$SAMEBOY_BIN to the binary path."
             ])
 
         replaced = self.stop()
-        warnings = []
-        if not trackable:
+        warnings: list[str] = []
+        if not plan.trackable:
             warnings.append(
                 "SameBoy.app not found via $SAMEBOY_BIN, $PATH, or Spotlight; "
                 "using `open -a`. Re-launch will not be able to terminate the "
@@ -87,16 +87,21 @@ class Emulator:
             )
 
         try:
-            proc = subprocess.Popen(cmd)
-        except OSError as e:
+            proc = launcher.start_sameboy(plan)
+        except (OSError, subprocess.CalledProcessError) as e:
             return LaunchReport(launched=False, warnings=[*warnings, f"failed to launch: {e}"])
+        if proc is None:
+            warnings.append(
+                "SameBoy started, but its process could not be found. "
+                "Re-launch will not be able to close this window."
+            )
 
         with self._lock:
             self._proc = proc
-        if focus:
+        if focus and plan.bundle_binary is None:
             # The window takes a moment to exist; there is nothing to raise
             # before it does.
             time.sleep(1)
             launcher.focus_after_launch()
-        return LaunchReport(launched=True, command=cmd[0], replaced=replaced,
+        return LaunchReport(launched=True, command=plan.cmd[0], replaced=replaced,
                             warnings=warnings)

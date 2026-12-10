@@ -28,7 +28,7 @@ The dimension macro takes its two numbers in a different order in each family::
 Measured, not assumed: `PlayersHouse1F` is `map_const …, 5, 4` and its `.blk` is
 exactly 20 bytes. A resize that inherited the other tree's order would transpose
 every map it touched, and a transposed height and width assembles perfectly —
-it is the swapped movement radius of `hacks/vanilla/shapes.py` one file over.
+it is the swapped movement radius of `crystal_studio_hacks/vanilla/shapes.py` one file over.
 So :class:`MapShape` owns the order and does *both* the reading and the writing
 of that line, because the one way to guarantee they agree is to give them no
 opportunity to disagree.

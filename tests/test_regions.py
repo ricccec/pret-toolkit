@@ -43,7 +43,7 @@ FOLDER = {"vanilla": "pokecrystal", "polished": "polishedcrystal"}
 
 # The two layouts, declared here rather than imported. `asmedit/` is product A
 # and holds the mechanism; *which* order a named tree uses is a fact about that
-# tree and lives with the adapter (`hacks/vanilla/shapes.py`), which an A test
+# tree and lives with the adapter (`crystal_studio_hacks/vanilla/shapes.py`), which an A test
 # may not reach. So this file states the two orders it is testing against — the
 # same two, spelled out where the reader of the test can see them.
 VANILLA_LAYOUT = R.Layout((R.SCRIPTS, R.TEXTS, R.EVENTS))

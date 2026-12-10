@@ -140,7 +140,7 @@ Pointing the library at a new hack means supplying these:
 | Which file, macro and argument index a header field is | the arguments to `macroline.splice_macro_args` | none |
 
 `crystal-studio` has working versions of all of these for pokecrystal and
-Polished Crystal, in `crystal_studio/hacks/vanilla/`: `shapes.py` (layouts),
+Polished Crystal, in `crystal_studio_hacks/vanilla/`: `shapes.py` (layouts),
 `write.py` (warp grammars), `newmap.py`, `resize.py` and `savefile.py`.
 `pokeprism-devtools` declares Prism's map format in
 `pokeprism_devtools/prism/maps/mapformat.py`. Starting from the nearest of

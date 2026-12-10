@@ -10,7 +10,7 @@ cross-map playtest surfaced them.
 `shared/overworld/`, which does the rebuild, and it is deliberately hack-neutral:
 it takes the tree's dialect as declared data and knows no hack's name. The code
 that calls it, and the per-tree dialects it is called with, live in the adapters
-— `crystal_studio/hacks/vanilla/savefile.py` in `crystal-studio` and
+— `crystal_studio_hacks/vanilla/savefile.py` in `crystal-studio` and
 `pokeprism_devtools/prism/maps/mapformat.py` in `pokeprism-devtools`. Paths below are given with
 that in mind, and named as `<repo>:<path>` where they cross out of this one.
 When code and doc disagree, the code wins and this doc is stale.
@@ -51,7 +51,7 @@ A patch that stands you on a map must therefore **reconstruct what
 
 ## The two halves of a patch
 
-`Save.stand_on` (`crystal-studio:crystal_studio/hacks/vanilla/savefile.py`) does the whole
+`Save.stand_on` (`crystal-studio:crystal_studio_hacks/vanilla/savefile.py`) does the whole
 job — a caller of this distribution, not part of it:
 
 1. **Position** — write the four bytes into their saved SRAM mirror.
